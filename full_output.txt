@@ -1,0 +1,339 @@
+(.venv) C:\Users\KhadijaSwailem\Downloads\applieddatamining\assignment 4>python assignment_4.py
+============================================================
+TASK 1.1 Loading PopQA
+============================================================
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Repo card metadata block was not found. Setting CardData to empty.
+DatasetDict({
+    test: Dataset({
+        features: ['id', 'subj', 'prop', 'obj', 'subj_id', 'prop_id', 'obj_id', 's_aliases', 'o_aliases', 's_uri', 'o_uri', 's_wiki_title', 'o_wiki_title', 's_pop', 'o_pop', 'question', 'possible_answers'],
+        num_rows: 14267
+    })
+})
+
+Raw example: {'id': 4222362, 'subj': 'George Rankin', 'prop': 'occupation', 'obj': 'politician', 'subj_id': 1850297, 'prop_id': 22, 'obj_id': 2834605, 's_aliases': '["George James Rankin"]', 'o_aliases': '["political leader","political figure","polit.","pol"]', 's_uri': 'http://www.wikidata.org/entity/Q5543720', 'o_uri': 'http://www.wikidata.org/entity/Q82955', 's_wiki_title': 'George Rankin', 'o_wiki_title': 'Politician', 's_pop': 142, 'o_pop': 25692, 'question': "What is George Rankin's occupation?", 'possible_answers': '["politician", "political leader", "political figure", "polit.", "pol"]'}
+
+Eval subset size : 500
+Fields           : ['id', 'subj', 'prop', 'obj', 'subj_id', 'prop_id', 'obj_id', 's_aliases', 'o_aliases', 's_uri', 'o_uri', 's_wiki_title', 'o_wiki_title', 's_pop', 'o_pop', 'question', 'possible_answers']
+Example question : What is George Rankin's occupation?
+Example answers  : ['politician', 'political leader', 'political figure', 'polit.', 'pol']
+
+============================================================
+Building corpus
+============================================================
+Found saved corpus, loading from disk...
+Corpus loaded: 35377 passages
+
+Sample passage:
+  ID   : wiki_george_rankin_p0
+  Title: George Rankin
+  Text : George James Rankin,  (1 May 1887 – 28 December 1957) was an Australian soldier and politician. He served in both the House of Representatives and the...
+
+============================================================
+TASK 1.2 Building FAISS dense index
+============================================================
+Loading weights: 100%|████████████████████████████████████████████████████████████████| 103/103 [00:00<00:00, 2039.34it/s]
+Found saved FAISS index, loading from disk...
+Index loaded: 35377 vectors
+
+--- Example: Embedded Passage ---
+Passage ID: wiki_george_rankin_p0
+Text snippet: George James Rankin,  (1 May 1887 – 28 December 1957) was an Australian soldier and politician. He served in both the Ho ...
+Embedding shape: (1, 384)
+First 5 embedding values: [-0.06932921 -0.01301355 -0.01444717  0.08298243 -0.07279962]
+
+--- Example: Indexed Passage Mapping ---
+FAISS index position 0 corresponds to:
+Passage ID: wiki_george_rankin_p0
+Text snippet: George James Rankin,  (1 May 1887 – 28 December 1957) was an Australian soldier and politician. He served in both the Ho ...
+
+--- Dense retrieval examples ---
+
+Q: What is George Rankin's occupation?
+  [wiki_george_rankin_p0] George James Rankin,  (1 May 1887 – 28 December 1957) was an Australian soldier and politician. He served in both the Ho...
+
+Q: What is John Mayne's occupation?
+  [wiki_john_mayne_p4] == References ==
+
+Attribution
+ This article incorporates text from a publication now in the public domain: Lee, Sidney, ...
+
+Q: What is Henry Feilden's occupation?
+  [wiki_william_howard__1st_baron_howard_of_effingham_p21] John de Vere, Thirteenth Earl of Oxford (1442–1513); 'The Foremost Man of the Kingdom'. Woodbridge, Suffolk: The Boydell...
+
+============================================================
+TASK 1.3 Baseline evaluation
+============================================================
+Baseline dense: 100%|███████████████████████████████████████████████████████████████████| 500/500 [00:10<00:00, 46.03it/s]
+
+Baseline dense retrieval metrics:
+ Recall@1  Recall@3  Recall@5  Precision@1  Precision@3  Precision@5    MRR
+    0.522     0.744     0.788        0.522        0.352        0.282 0.6348
+
+============================================================
+TASK 2.1 Query expansion
+============================================================
+Loading flan-t5-base...
+Loading weights: 100%|████████████████████████████████████████████████████████████████| 282/282 [00:00<00:00, 1571.13it/s]
+[transformers] The tied weights mapping and config for this model specifies to tie shared.weight to lm_head.weight, but both are present in the checkpoints with different values, so we will NOT tie them. You should update the config with `tie_word_embeddings=False` to silence this warning.
+Model loaded.
+
+--- Query expansion examples ---
+Original : What is George Rankin's occupation?
+Expanded : George Rankin occupation
+Expanded : George Rankin
+
+Original : What is John Mayne's occupation?
+Expanded : John Mayne occupation
+Expanded : John Mayne
+
+Original : What is Henry Feilden's occupation?
+Expanded : Henry Feilden occupation
+Expanded : Henry Feilden
+
+Query expansion: 100%|██████████████████████████████████████████████████████████████████| 500/500 [00:29<00:00, 16.90it/s]
+
+Query expansion metrics:
+ Recall@1  Recall@3  Recall@5  Precision@1  Precision@3  Precision@5    MRR
+    0.532     0.728     0.798        0.532       0.3587       0.2884 0.6423
+
+============================================================
+TASK 2.2 Hybrid retrieval
+============================================================
+Building BM25 index...
+BM25 tokenize: 100%|█████████████████████████████████████████████████████████████| 35377/35377 [00:01<00:00, 19403.62it/s]
+BM25 index ready.
+
+--- Hybrid retrieval examples ---
+
+Q: What is George Rankin's occupation?
+  [bg_8187] The club hails from Cookstown, County Tyrone. It is hosted by Karl Kalonka. It is presented by Michael Palin and produce...
+
+Q: What is John Mayne's occupation?
+  [bg_1699] Eilema rubrescens is a moth in the subfamily Arctiinae. Instruments like the Peavey AT-200 guitar are seamlessly using t...
+
+Q: What is Henry Feilden's occupation?
+  [bg_5223] Christopher Michael Lowery (born July 7, 1972) is an American college basketball coach currently serving as an assistant...
+Hybrid retrieval: 100%|█████████████████████████████████████████████████████████████████| 500/500 [00:50<00:00,  9.84it/s]
+
+Hybrid retrieval metrics:
+ Recall@1  Recall@3  Recall@5  Precision@1  Precision@3  Precision@5    MRR
+    0.368     0.654     0.764        0.368        0.288       0.2404 0.5228
+
+============================================================
+TASK 2.3 Reranking with cross-encoder
+============================================================
+Loading cross-encoder...
+Loading weights: 100%|████████████████████████████████████████████████████████████████| 105/105 [00:00<00:00, 1975.71it/s]
+Reranker loaded.
+
+--- Before vs after reranking (first question) ---
+Q: What is George Rankin's occupation?
+Before reranking:
+  1. [bg_8187] The club hails from Cookstown, County Tyrone. It is hosted by Karl Kalonka. It is presented by Micha...
+  2. [wiki_george_rankin_p0] George James Rankin,  (1 May 1887 – 28 December 1957) was an Australian soldier and politician. He s...
+  3. [bg_20439] Ashford is a town in Cattaraugus County, New York, United States. Hugo Artemis Solon Saturnicus Regi...
+After reranking:
+  1. [wiki_george_rankin_p0] George James Rankin,  (1 May 1887 – 28 December 1957) was an Australian soldier and politician. He s...
+  2. [wiki_george_rankin_p5] Rankin became well known as an advocate of returned servicemen and wheat-farmers. He was a voracious...
+  3. [wiki_george_rankin_p1] In 1914, he was appointed a lieutenant of the Australian Imperial Force and posted to the 4th Light ...
+Hybrid + reranked: 100%|████████████████████████████████████████████████████████████████| 500/500 [23:48<00:00,  2.86s/it]
+
+Hybrid + reranked metrics:
+ Recall@1  Recall@3  Recall@5  Precision@1  Precision@3  Precision@5    MRR
+    0.738     0.782      0.81        0.738       0.4047       0.3072 0.7621
+
+--- Retrieval Comparison (Part 2 summary) ---
+                            Recall@1  Recall@3  Recall@5  Precision@1  Precision@3  Precision@5     MRR
+System                                                                                                 
+Dense baseline                 0.522     0.744     0.788        0.522       0.3520       0.2820  0.6348
+Dense + query expansion        0.532     0.728     0.798        0.532       0.3587       0.2884  0.6423
+Hybrid (BM25 + dense, RRF)     0.368     0.654     0.764        0.368       0.2880       0.2404  0.5228
+Hybrid + reranking             0.738     0.782     0.810        0.738       0.4047       0.3072  0.7621
+
+============================================================
+TASK 3.1 grounded answer generation
+============================================================
+Generating answers for 10 questions...
+Generating: 100%|█████████████████████████████████████████████████████████████████████████| 10/10 [01:05<00:00,  6.56s/it]
+
+--- 10 generated answers ---
+
+Question : What is George Rankin's occupation?
+Gold     : ['politician', 'political leader', 'political figure', 'polit.', 'pol']
+Answer   : Australian soldier and politician
+  [P1] (wiki_george_rankin_p0) George James Rankin,  (1 May 1887 – 28 December 1957) was an Australian soldier and politician. He s...
+  [P2] (wiki_george_rankin_p5) Rankin became well known as an advocate of returned servicemen and wheat-farmers. He was a voracious...
+  [P3] (wiki_george_rankin_p1) In 1914, he was appointed a lieutenant of the Australian Imperial Force and posted to the 4th Light ...
+  [P4] (wiki_george_rankin_p3) In this action the enemy's cavalry were driven in disorder towards Damascus. On the morning of the 1...
+  [P5] (wiki_george_rankin_p4) During this time, he developed an interest in politics, in particular the Country Party. == Federal ...
+------------------------------------------------------------
+
+Question : What is John Mayne's occupation?
+Gold     : ['journalist', 'journo', 'journalists']
+Answer   : printer, journalist and poet
+  [P1] (wiki_john_mayne_p0) John Mayne (1759–1836) was a Scottish printer, journalist and poet born in Dumfries. In 1780, his po...
+  [P2] (wiki_john_mayne_p1) Educated at the local grammar school, he became a printer in the office of the Dumfries Journal. In ...
+  [P3] (wiki_john_mayne_p4) == References ==
+
+Attribution
+ This article incorporates text from a publication now in the public d...
+  [P4] (wiki_john_mayne_p2) Between 1807 and 1817 several of his lyrics appeared in the Gentleman's Magazine. Mayne's Siller Gun...
+  [P5] (bg_25113) In 2012 Sherbourne's bike lanes were improved, changing them from lanes separated from cars and truc...
+------------------------------------------------------------
+
+Question : What is Henry Feilden's occupation?
+Gold     : ['politician', 'political leader', 'political figure', 'polit.', 'pol']
+Answer   : Not enough information
+  [P1] (bg_29872) In September she arrived at Sasebo, Japan, to serve in the occupation. It is famous for its address ...
+  [P2] (wiki_john_andrew_martin_p1) He acquired a public school education in the towns of Mexico and Fulton, Missouri, until he was twel...
+  [P3] (wiki_john_mayne_p1) Educated at the local grammar school, he became a printer in the office of the Dumfries Journal. In ...
+  [P4] (wiki_thanasis_pafilis_p1) He grew up in a left-wing family and his father was a member of ELAS and participated in the Greek r...
+  [P5] (bg_5223) Christopher Michael Lowery (born July 7, 1972) is an American college basketball coach currently ser...
+------------------------------------------------------------
+
+Question : What is Kathy Saltzman's occupation?
+Gold     : ['politician', 'political leader', 'political figure', 'polit.', 'pol']
+Answer   : Senator
+  [P1] (wiki_kathy_saltzman_p0) Kathy L. Saltzman (born June 4, 1955) is a Minnesota politician and a former member of the Minnesota...
+  [P2] (wiki_kathy_saltzman_p2) degree. She was previously the communications director for Schools for Equity in Education (SEE), wo...
+  [P3] (wiki_kathy_saltzman_p1) She also chaired the Education Committee's Subcommittee on Charter Schools, serves on the Business, ...
+  [P4] (wiki_kathy_saltzman_p3) == References ==
+
+== External links ==
+Kathy Saltzman at Minnesota Legislators Past & Present
+Senat...
+  [P5] (wiki_maev_ann_wren_p2) She has reported from Dublin, Belfast and the United States, and worked as a financial reporter, bus...
+------------------------------------------------------------
+
+Question : What is Eleanor Davis's occupation?
+Gold     : ['cartoonist', 'graphic artist', 'animator', 'illustrator']
+Answer   : Not enough information
+  [P1] (wiki_eleanor_yule_p5) In addition to her work in film and television, Yule gives lectures and co-wrote The Glass Half Full...
+  [P2] (bg_26641) Enregistreur is an album by Montreal based band Exhaust. Piccolomini is a prominent lunar impact cra...
+  [P3] (wiki_marjorie_margolies_p1) She was a broadcast journalist for over twenty-four years, winning five Emmy Awards for her work. Sh...
+  [P4] (wiki_eliza_lawrence_p1) Her nursing work brought her to Fort Resolution, Edmonton, including three years at the cities Charl...
+  [P5] (bg_5539) Since 1965, she has been a Professor in the Department of Mathematics and Computer Science at Lehman...
+------------------------------------------------------------
+
+Question : What is Alexander Rinnooy Kan's occupation?
+Gold     : ['mathematician', 'economist', 'economists']
+Answer   : politician, businessman and mathematician
+  [P1] (wiki_alexander_rinnooy_kan_p0) Alexander Hendrik George Rinnooy Kan (born 5 October 1949) is a Dutch politician, businessman and ma...
+  [P2] (wiki_alexander_rinnooy_kan_p3) From 1991 until 1996, he was president of the employers federation VNO and (after the merger with NC...
+  [P3] (wiki_alexander_rinnooy_kan_p1) == Biography ==
+
+=== Early life and education ===
+Rinnooy Kan grew up in The Hague. He graduated wi...
+  [P4] (wiki_alexander_rinnooy_kan_p5) Lawler, Jan Karel Lenstra, and David B. Shmoys. John Wiley & Sons, New York, NY. 1993, Handbooks in ...
+  [P5] (wiki_alexander_rinnooy_kan_p6) "The Stochastic Vehicle Routing Problem Revisited." European Journal of Operational Research 56.3 (1...
+------------------------------------------------------------
+
+Question : What is Scooter Braun's occupation?
+Gold     : ['talent manager', 'artist manager', 'band manager', 'music manager', 'musician manager', 'manager', 'pop entrepreneur']
+Answer   : Not enough information.
+  [P1] (wiki_sylwester_braun_p0) Sylwester Braun (code-name "Kris", 1 January 1909, Warsaw – 2 February 1996, Warsaw) was a Polish ph...
+  [P2] (bg_15054) Adho Duraso (also referred to as Dursa Area ) (born 1538, died 1651) was a medieval Rajasthani-langu...
+  [P3] (wiki_sylwester_braun_p1) After that he fled to Sweden, and in 1964 he immigrated to the United States. In 1981 he delivered a...
+  [P4] (bg_17159) Troy Cook (born 12 August 1976) is an Australian rules footballer. The Selbstfahrer is the first sel...
+  [P5] (bg_7197) You Want album by Scooter, and a multitude of jumpstyle compilations. A. S. Rao Nagar is located in ...
+------------------------------------------------------------
+
+Question : What is Leona Detiège's occupation?
+Gold     : ['politician', 'political leader', 'political figure', 'polit.', 'pol']
+Answer   : politician.
+  [P1] (wiki_leona_deti_ge_p0) Leona Maria Detiège (born Antwerp, 26 November 1942) is a Belgian politician. Detiège was a member o...
+  [P2] (wiki_leona_deti_ge_p3) Detiège holds the title of Commandeur in the Order of Leopold. == References ==
+
+== External links ...
+  [P3] (bg_12205) Leona meloui, the Melou's recluse, is a butterfly in the Hesperiidae family. Dichomeris haplopa is a...
+  [P4] (bg_7169) After the merger, the club moved in with Alma Swanley F.C., sharing the ground at Greencourt Road in...
+  [P5] (bg_15990) 1991, Leong once again won the US Nationals at Indianapolis, this time in Funny Car Eliminator, and ...
+------------------------------------------------------------
+
+Question : What is William Murray, 1st Earl of Mansfield's occupation?
+Gold     : ['politician', 'political leader', 'political figure', 'polit.', 'pol']
+Answer   : judge, politician, lawyer
+  [P1] (wiki_william_murray__1st_earl_of_mansfield_p0) William Murray, 1st Earl of Mansfield,  (2 March 1705 – 20 March 1793), was a British judge, politic...
+  [P2] (wiki_william_murray__1st_earl_of_mansfield_p102) Lord Mansfield: A Biography of William Murray 1st Earl of Mansfield 1705–1793 Lord Chief Justice for...
+  [P3] (wiki_william_murray__1st_earl_of_mansfield_p101) 24 (3): 601–646. doi:10.1017/S073824800000081X. ISSN 0738-2480. S2CID 145793676. Cornish, William (2...
+  [P4] (wiki_william_murray__1st_earl_of_mansfield_p13) Mansfield also helped mentor his nephew and heir, David Murray, 7th Viscount Stormont. Later, his ni...
+  [P5] (wiki_william_murray__1st_earl_of_mansfield_p79) On 10 March 1793, he complained of feeling sleepy, and although he recovered the next day, by 12 Mar...
+------------------------------------------------------------
+
+Question : What is Þorsteinn Bachmann's occupation?
+Gold     : ['actor', 'actress', 'actors', 'actresses']
+Answer   : actor
+  [P1] (wiki__orsteinn_bachmann_p0) Þorsteinn Bachmann is an Icelandic actor. He is known for his role as Móri in Life in a Fishbowl for...
+  [P2] (wiki__orsteinn_bachmann_p1) == Career ==
+Þorsteinn has worked with theatre groups in Reykjavík and Akureyri, and was president o...
+  [P3] (wiki_rudolf_hilferding_p0) Rudolf Hilferding (German: [ˈhɪlfɐdɪŋ]; 10 August 1877 – 11 February 1941) was an Austrian-born Marx...
+  [P4] (wiki_walter_k_bel_p0) Walter Klaus Köbel (20 March 1918 - 10 September 1965) was a German politician. Köbel was first elec...
+  [P5] (wiki_rudolf_hilferding_p24) === Life in exile ===
+After Hitler's coming to power, Hilferding as a prominent socialist and Jew ha...
+------------------------------------------------------------
+
+============================================================
+TASK 3.3 — Error analysis
+============================================================
+
+Label distribution: {'correct': 6, 'abstained': 3, 'incomplete': 1}
+Errors: 4 out of 10
+
+Question : What is Henry Feilden's occupation?
+Label    : abstained
+Answer   : Not enough information
+Gold     : ['politician', 'political leader', 'political figure', 'polit.', 'pol']
+Top pass : In September she arrived at Sasebo, Japan, to serve in the occupation. It is famous for its address of "Park Place and the Boardwalk", two locations p...
+
+Question : What is Kathy Saltzman's occupation?
+Label    : incomplete
+Answer   : Senator
+Gold     : ['politician', 'political leader', 'political figure', 'polit.', 'pol']
+Top pass : Kathy L. Saltzman (born June 4, 1955) is a Minnesota politician and a former member of the Minnesota Senate who represented District 56, which include...
+
+Question : What is Eleanor Davis's occupation?
+Label    : abstained
+Answer   : Not enough information
+Gold     : ['cartoonist', 'graphic artist', 'animator', 'illustrator']
+Top pass : In addition to her work in film and television, Yule gives lectures and co-wrote The Glass Half Full: Moving Beyond Scottish Miserablism (2014) with D...
+
+Question : What is Scooter Braun's occupation?
+Label    : abstained
+Answer   : Not enough information.
+Gold     : ['talent manager', 'artist manager', 'band manager', 'music manager', 'musician manager', 'manager', 'pop entrepreneur']
+Top pass : Sylwester Braun (code-name "Kris", 1 January 1909, Warsaw – 2 February 1996, Warsaw) was a Polish photographer, Home Army officer. He is known for tak...
+
+============================================================
+TASK 4.1 — Self-reflective RAG
+============================================================
+
+--- Before vs after self-reflection ---
+Q        : What is George Rankin's occupation?
+Before   : Australian soldier and politician
+Critique : yes
+After    : yes
+
+Q        : What is John Mayne's occupation?
+Before   : printer, journalist and poet
+Critique : Yes
+After    : Yes
+
+Q        : What is Henry Feilden's occupation?
+Before   : Not enough information
+Critique : Not enough information
+After    : printer
+
+============================================================
+TASK 4.2 — Final comparison table
+============================================================
+Full system + reflection: 100%|███████████████████████████████████████████████████████| 500/500 [9:45:08<00:00, 70.22s/it]
+
+=== Final Comparison Table ===
+                               Recall@1  Recall@3  Recall@5  Precision@1  Precision@3  Precision@5     MRR
+System                                                                                                    
+1. Dense baseline                 0.522     0.744     0.788        0.522       0.3520       0.2820  0.6348
+2. Dense + query expansion        0.532     0.728     0.798        0.532       0.3587       0.2884  0.6423
+3. Hybrid + reranking             0.738     0.782     0.810        0.738       0.4047       0.3072  0.7621
+4. Full system (+ reflection)     0.744     0.784     0.808        0.744       0.4093       0.3152  0.7660
+

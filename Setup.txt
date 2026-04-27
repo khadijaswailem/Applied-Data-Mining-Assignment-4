@@ -1,0 +1,6 @@
+Dependencies to be installed:
+pip install datasets pandas tqdm sentence-transformers faiss-cpu numpy transformers rank-bm25 wikipedia-api
+
+to run file: python assignment_4_final.py
+
+Requirements: Python 3.8+
